@@ -5,15 +5,22 @@ Simple painting demo that draws on the Adafruit Qualia ESP32-S3 RGB666
 with the 4.0" square display and FT6206 captouch driver
 """
 
+import sys
+
 import board
 import busio
 import displayio
 import dotclockframebuffer
+import supervisor
 from framebufferio import FramebufferDisplay
 
 import adafruit_focaltouch
 
-displayio.release_displays()
+# Release any display and its resources kept from an earlier run.
+if sys.implementation.version[0] < 11:
+    displayio.release_displays()
+elif supervisor.runtime.display:
+    supervisor.runtime.display.deinit()
 
 # Initialize the Display
 tft_pins = dict(board.TFT_PINS)
@@ -45,6 +52,9 @@ dotclockframebuffer.ioexpander_send_init_sequence(i2c, init_sequence_tl040hds20,
 
 fb = dotclockframebuffer.DotClockFramebuffer(**tft_pins, **tft_timings)
 display = FramebufferDisplay(fb, auto_refresh=False)
+# Show the REPL and errors on this display.
+if sys.implementation.version[0] >= 11:
+    supervisor.runtime.display = display
 
 # Main Program
 pixel_size = 6
